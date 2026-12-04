@@ -11,7 +11,7 @@ public static class Program
     {
         using var store = new RaceStore();
         var app = new Application();
-        var window = new Window { Title = "ParallelRace v0.2.0 – Testversion", Width = 1100, Height = 720, MinWidth = 800, MinHeight = 500, Background = B("#10151E"), Foreground = Brushes.White, WindowStartupLocation = WindowStartupLocation.CenterScreen };
+        var window = new Window { Title = "ParallelRace v0.3.0 – Testversion", Width = 1100, Height = 720, MinWidth = 800, MinHeight = 500, Background = B("#10151E"), Foreground = Brushes.White, WindowStartupLocation = WindowStartupLocation.CenterScreen };
         var root = new DockPanel();
         var menu = new StackPanel { Width = 210, Background = B("#171F2B") };
         DockPanel.SetDock(menu, Dock.Left);
