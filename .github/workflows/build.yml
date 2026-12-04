@@ -1,0 +1,22 @@
+name: Windows EXE
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publish portable EXE
+        run: dotnet publish ParallelRace.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o publish
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ParallelRace-win-x64
+          path: publish/ParallelRace.exe
+          if-no-files-found: error
