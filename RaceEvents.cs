@@ -1,0 +1,23 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.IO;
+using System.Data;
+using Microsoft.Win32;
+namespace ParallelRace;
+public sealed partial class RacePages {
+ void EventSelector(){
+ Label("Aktive Veranstaltung: "+Setting("event_date")+" – "+Setting("event_name"));
+ var list=new ComboBox{ItemsSource=store.Events().Select(p=>new EventItem(p)).ToArray(),DisplayMemberPath="Label",SelectedValuePath="Path",SelectedValue=store.ActivePath,MinWidth=260,HorizontalAlignment=HorizontalAlignment.Left};body.Children.Add(list);
+ Button("Veranstaltung öffnen",()=>{if(list.SelectedValue is string p){store.SelectEvent(p);Show("Veranstaltung");}});
+ var date=new DatePicker{SelectedDate=DateTime.Today,Width=200,HorizontalAlignment=HorizontalAlignment.Left};body.Children.Add(date);
+ Button("Neue Veranstaltung",()=>{store.CreateEvent(date.SelectedDate??throw new Exception("Datum auswählen."));Show("Veranstaltung");});
+ Button("Datenbank importieren",()=>{var d=new OpenFileDialog{Filter="SQLite (*.db)|*.db"};if(d.ShowDialog()==true){store.ImportEvent(d.FileName);Show("Veranstaltung");}});
+ Button("Datenbank exportieren",()=>{var d=new SaveFileDialog{Filter="SQLite (*.db)|*.db",FileName="ParallelRace-"+Setting("event_date").Replace('/','-').Replace('.','-')+".db"};if(d.ShowDialog()==true)store.Backup(d.FileName);});
+ }
+ sealed class EventItem{public string Path{get;}public string Label{get;}public EventItem(string p){Path=p;Label=System.IO.Path.GetFileNameWithoutExtension(p)=="race"?"Bisherige Veranstaltung":System.IO.Path.GetFileNameWithoutExtension(p).Replace("event-","");}}
+ void ParametersPage(){Label("Gruppenzuordnung und Pokalparameter nach Excel-Vorlage.");var fields=new Dictionary<string,TextBox>();foreach(var (key,label,def) in new[]{("group_A","Gruppe A","K1,K2"),("group_B","Gruppe B","K3,K4"),("group_C","Gruppe C","K5"),("group_D","Gruppe D",""),("cups_class_percent","Pokale Klassen (%)","100"),("cups_team_percent","Pokale Mannschaften (%)","100")}){var t=Field(label);t.Text=Setting(key)==""?def:Setting(key);fields[key]=t;}var rounds=new Dictionary<string,ComboBox>();foreach(var key in new[]{"cups_class_round","cups_team_round"}){Label(key=="cups_class_round"?"Rundung Klassen":"Rundung Mannschaften");var c=new ComboBox{ItemsSource=new[]{"up","down","nearest"},SelectedItem=Setting(key)==""?"up":Setting(key),Width=200,HorizontalAlignment=HorizontalAlignment.Left};body.Children.Add(c);rounds[key]=c;}Button("Parameter speichern",()=>{foreach(var f in fields)store.Run("INSERT INTO settings VALUES($p0,$p1) ON CONFLICT(key) DO UPDATE SET value=excluded.value",f.Key,f.Value.Text);foreach(var f in rounds)store.Run("INSERT INTO settings VALUES($p0,$p1) ON CONFLICT(key) DO UPDATE SET value=excluded.value",f.Key,f.Value.SelectedItem??"up");});}
+ void OriginalResults(){Label("Importierte Originalwerte aus Excel – unverändert, keine Neuberechnung.");foreach(var (table,sql) in new[]{("source_results","SELECT sheet AS Liste,rank AS Platz,d.number AS Nr,d.first||' '||d.last AS Fahrer,group_name AS Gruppe,los AS Los,halb AS Halb,final AS Finale,total AS Gesamt,penalty AS Strafpunkte,points AS Punkte FROM source_results r JOIN drivers d ON d.id=r.driver_id ORDER BY sheet,rank"),("source_pairings","SELECT phase AS Phase,group_name AS Gruppe,team AS Rennteam,d.number AS Nr,rank AS Platz FROM source_pairings r JOIN drivers d ON d.id=r.driver_id ORDER BY phase,group_name,team"),("source_team_results","SELECT team AS Mannschaft,rank AS Platz,points AS Punkte FROM source_team_results ORDER BY rank")}){if(store.Read("SELECT name FROM sqlite_master WHERE type='table' AND name='"+table+"'").Count==0)continue;Grid(sql);Button("Liste drucken",()=>Print("Originalergebnis",store.Read(sql)));Button("CSV exportieren",()=>ExportCsv(store.Read(sql)));}}
+ void ClubLogos(){Label("AC Kellinghusen – Vereinslogos");if(store.Read("SELECT name FROM sqlite_master WHERE type='table' AND name='club_logos'").Count==0)return;foreach(DataRowView r in store.Read("SELECT name,image FROM club_logos ORDER BY name")){Label(r[0].ToString()!.Replace('_',' '));var bmp=new BitmapImage();using var stream=new MemoryStream((byte[])r[1]);bmp.BeginInit();bmp.CacheOption=BitmapCacheOption.OnLoad;bmp.StreamSource=stream;bmp.EndInit();body.Children.Add(new Image{Source=bmp,Width=110,Height=110,HorizontalAlignment=HorizontalAlignment.Left});}}
+}
