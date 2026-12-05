@@ -14,10 +14,10 @@ public sealed partial class RacePages {
  var search=new TextBox{FontSize=16,MinWidth=220,Margin=new Thickness(0,0,8,0)};
  var filter=new ComboBox{MinWidth=120,ItemsSource=new[]{"Alle"}.Concat(store.Read("SELECT name FROM classes ORDER BY name").Cast<DataRowView>().Select(r=>r[0].ToString()!)),SelectedIndex=0};
  var bar=new WrapPanel();bar.Children.Add(search);bar.Children.Add(filter);Label("Suche nach Name oder Startnummer · Klassenfilter");body.Children.Add(bar);
- var layout=new Grid{Margin=new Thickness(0,12,0,0)};layout.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(3,GridUnitType.Star)});layout.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(2,GridUnitType.Star)});body.Children.Add(layout);
+ var layout=new System.Windows.Controls.Grid{Margin=new Thickness(0,12,0,0)};layout.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(3,GridUnitType.Star)});layout.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(2,GridUnitType.Star)});body.Children.Add(layout);
  var list=new DataGrid{ItemsSource=data,IsReadOnly=true,AutoGenerateColumns=true,CanUserAddRows=false,SelectionMode=DataGridSelectionMode.Single,MinHeight=400,MaxHeight=650,Margin=new Thickness(0,0,12,0)};
  list.AutoGeneratingColumn+=(_,e)=>{if(e.PropertyName is "id" or "class_id" or "Fahrzeug" or "Hubraum" or "Geburtsdatum")e.Cancel=true;};layout.Children.Add(list);
- var detail=new StackPanel();Grid.SetColumn(detail,1);layout.Children.Add(detail);
+ var detail=new StackPanel();System.Windows.Controls.Grid.SetColumn(detail,1);layout.Children.Add(detail);
  TextBox Input(string title){detail.Children.Add(new TextBlock{Text=title,Foreground=Brushes.White,Margin=new Thickness(0,5,0,2)});var t=new TextBox{FontSize=16};detail.Children.Add(t);return t;}
  var nr=Input("Startnummer");var first=Input("Vorname");var last=Input("Nachname");detail.Children.Add(new TextBlock{Text="Fahrerklasse",Foreground=Brushes.White});var cls=new ComboBox{ItemsSource=store.Read("SELECT id,name FROM classes ORDER BY name"),DisplayMemberPath="name",SelectedValuePath="id",SelectedIndex=0};detail.Children.Add(cls);
  var vehicle=Input("Fahrzeug");var capacity=Input("Hubraum (cm³)");var birth=Input("Geburtsdatum (optional)");detail.Children.Add(new TextBlock{Text="Status",Foreground=Brushes.White});var status=new ComboBox{ItemsSource=new[]{"Angemeldet","Anwesend","DNS","DNF","DSQ"},SelectedIndex=0};detail.Children.Add(status);
